@@ -544,7 +544,23 @@ private fun TicketApp(context: Context) {
                                         OutlinedTextField(value = designValue, onValueChange = { designValue = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp), placeholder = { Text("Escribí aquí el texto del ticket…") }, label = { Text("Texto del ticket") }, minLines = 5, maxLines = 12)
                                         Text("Vista previa", fontWeight = FontWeight.SemiBold, color = Ink)
                                         TicketTextPreview(designText, paperWidth, Modifier.fillMaxWidth(), true, traditionalFontSize, traditionalFont, traditionalAlignment, traditionalBold, traditionalUnderline, traditionalItalic)
-                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Box {
+                                                OutlinedButton(onClick = { automaticVarsMenu = true }, contentPadding = PaddingValues(horizontal = 10.dp)) {
+                                                    Icon(Icons.Default.Settings, contentDescription = "Insertar variable", tint = RoseDark)
+                                                    Spacer(Modifier.width(4.dp))
+                                                    Text("Variables")
+                                                }
+                                                DropdownMenu(expanded = automaticVarsMenu, onDismissRequest = { automaticVarsMenu = false }) {
+                                                    listOf("Fecha" to "{{fecha}}", "Hora" to "{{hora}}", "Producto" to "{{producto}}", "Cantidad" to "{{cantidad}}", "Precio" to "{{precio}}", "Total" to "{{total}}")
+                                                        .forEach { (label, marker) ->
+                                                            DropdownMenuItem(text = { Text(label) }, onClick = {
+                                                                insertAutomaticVariable(marker)
+                                                                automaticVarsMenu = false
+                                                            })
+                                                        }
+                                                }
+                                            }
                                             OutlinedButton(onClick = { val updated = template.copy(content = serializeRichText(designValue.annotatedString, ticketPreviewScale), designMode = designMode, paperWidth = paperWidth); updateTemplate(templates, updated, ::persist); requestTicketPrint(updated) }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Print, null); Spacer(Modifier.width(4.dp)); Text("Imprimir") }
                                             Button(onClick = { newTemplateName = ""; showSaveTemplateDialog = true }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Save, null); Spacer(Modifier.width(4.dp)); Text("Guardar como") }
                                         }
