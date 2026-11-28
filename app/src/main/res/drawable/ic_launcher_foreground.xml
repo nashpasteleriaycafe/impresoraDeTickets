@@ -1,9 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#5C6065" android:pathData="M31,25 L77,25 L77,42 L31,42 Z" />
-    <path android:fillColor="#D6D8DA" android:strokeColor="#565B60" android:strokeWidth="2" android:pathData="M26,39 L82,39 Q88,39 88,45 L88,69 Q88,75 82,75 L26,75 Q20,75 20,69 L20,45 Q20,39 26,39 Z" />
-    <path android:fillColor="#FFFFFF" android:strokeColor="#565B60" android:strokeWidth="2" android:pathData="M31,57 L77,57 L77,83 L31,83 Z" />
-    <path android:fillColor="#565B60" android:pathData="M31,64 L67,64 L67,67 L31,67 Z M31,71 L71,71 L71,74 L31,74 Z" />
-    <path android:fillColor="#565B60" android:pathData="M73,46 L79,46 L79,51 L73,51 Z" />
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Pink receipt printer, matching the supplied reference -->
+    <path
+        android:fillColor="#F477A2"
+        android:strokeColor="#35152D"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M37,39 L37,28 C37,25 39,24 41,26 L46,30 L51,26 L56,30 L61,26 L66,30 L71,26 C73,24 75,25 75,28 L75,39 L80,39 C86,39 91,43 94,49 L98,58 C99,60 99,63 99,66 L99,79 C99,86 94,90 87,90 L21,90 C14,90 9,86 9,79 L9,66 C9,63 9,60 10,58 L14,49 C17,43 22,39 28,39 Z"/>
+    <!-- Lower front panel -->
+    <path
+        android:fillColor="#EC4F88"
+        android:pathData="M11,64 L97,64 L97,79 C97,85 93,88 87,88 L21,88 C15,88 11,85 11,79 Z"/>
+    <path
+        android:fillColor="#35152D"
+        android:pathData="M10,63 L98,63 L98,66 L10,66 Z"/>
+    <!-- White receipt with zig-zag top -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#35152D"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M28,49 L28,28 C28,25 30,24 32,26 L37,30 L42,26 L47,30 L52,26 L57,30 L62,26 L67,30 L72,26 C74,24 76,25 76,28 L76,49 Z"/>
+    <!-- Printed pink lines -->
+    <path
+        android:fillColor="#F477A2"
+        android:pathData="M37,35 L67,35 C69,35 70,36 70,37.5 C70,39 69,40 67,40 L37,40 C35,40 34,39 34,37.5 C34,36 35,35 37,35 Z M37,42 L67,42 C69,42 70,43 70,44.5 C70,46 69,47 67,47 L37,47 C35,47 34,46 34,44.5 C34,43 35,42 37,42 Z"/>
+    <!-- White printer indicator -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M75,56 L84,56 C87,56 89,58 89,60 C89,62 87,64 84,64 L75,64 C72,64 70,62 70,60 C70,58 72,56 75,56 Z"/>
 </vector>
