@@ -120,12 +120,13 @@ object UsbEscPosPrinter {
         val source = template.content
         val containsHtml = Regex("""<[a-zA-Z][^>]*>""").containsMatchIn(source)
         var normalizedHtml = if (containsHtml) normalizeRichHtml(source) else ""
-        // The traditional editor's normal monospace text currently fits about 18 characters
-        // across its on-screen paper while the physical 58 mm ticket fits 25 at the same
-        // setting. Scale only explicit rich-text sizes by that measured ratio so printed
-        // text matches the editor's apparent size. Automatic mode remains unchanged.
+        // Calibrate traditional text against the measured 58 mm result (25 printed
+        // monospace characters vs 18 in preview), then adapt for the configured roll width
+        // and raster density. Automatic mode is intentionally unaffected.
+        val rasterWidth = if (template.paperWidth <= 58) 384f else 576f
+        val widthDensityCorrection = (rasterWidth / template.paperWidth.coerceAtLeast(1).toFloat()) / (384f / 58f)
+        val traditionalPrintScale = (25f / 18f) * widthDensityCorrection
         if (!automatic && containsHtml) {
-            val traditionalPrintScale = 25f / 18f
             normalizedHtml = Regex("""data-nash-size="([0-9.]+)"""").replace(normalizedHtml) { match ->
                 val originalSize = match.groupValues[1].toFloatOrNull() ?: return@replace match.value
                 """data-nash-size="${"%.2f".format(java.util.Locale.US, originalSize * traditionalPrintScale)}""""
@@ -164,11 +165,10 @@ object UsbEscPosPrinter {
         val baseStyle = if (containsHtml) android.graphics.Typeface.NORMAL else
             (if (template.bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL) or
             (if (template.italic) android.graphics.Typeface.ITALIC else 0)
-        // Calibrate the traditional editor's base text too, not only explicit HTML spans.
-        // The measured ratio is 25 printed monospace characters vs 18 in the preview.
-        // This fixes plain/default-size text; explicit rich-text spans are scaled above.
+        // Apply the same width-aware calibration to plain/default-size traditional text.
+        // Keep automatic mode's established sizing unchanged.
         val baseSize = if (automatic) 28f else
-            (template.fontSize.toFloat().coerceIn(8f, 80f) * (25f / 18f)).coerceAtMost(110f)
+            (template.fontSize.toFloat().coerceIn(8f, 80f) * traditionalPrintScale).coerceAtMost(140f)
         val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.BLACK
             textSize = baseSize
