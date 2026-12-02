@@ -164,7 +164,11 @@ object UsbEscPosPrinter {
         val baseStyle = if (containsHtml) android.graphics.Typeface.NORMAL else
             (if (template.bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL) or
             (if (template.italic) android.graphics.Typeface.ITALIC else 0)
-        val baseSize = if (automatic) 28f else template.fontSize.toFloat().coerceIn(8f, 80f)
+        // Calibrate the traditional editor's base text too, not only explicit HTML spans.
+        // The measured ratio is 25 printed monospace characters vs 18 in the preview.
+        // This fixes plain/default-size text; explicit rich-text spans are scaled above.
+        val baseSize = if (automatic) 28f else
+            (template.fontSize.toFloat().coerceIn(8f, 80f) * (25f / 18f)).coerceAtMost(110f)
         val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.BLACK
             textSize = baseSize
