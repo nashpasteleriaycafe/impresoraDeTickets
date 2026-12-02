@@ -1121,7 +1121,9 @@ private fun loadMonochromeImage(context: Context, uri: Uri, rotation: Int, brigh
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) error("El archivo no contiene una imagen compatible.")
     var sample = 1
     while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) sample *= 2
-    val options = BitmapFactory.Options().apply { inSampleSize = sample.coerceAtLeast(1); inPreferredConfig = Bitmap.Config.RGB_565 }
+    // Preserve PNG transparency while decoding. Transparent pixels are composited over
+    // white before thresholding so transparent areas never become black on the receipt.
+    val options = BitmapFactory.Options().apply { inSampleSize = sample.coerceAtLeast(1); inPreferredConfig = Bitmap.Config.ARGB_8888 }
     val source = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
         ?: error("No se pudo decodificar la imagen.")
     val matrix = Matrix().apply { postRotate(rotation.toFloat()) }
@@ -1129,7 +1131,11 @@ private fun loadMonochromeImage(context: Context, uri: Uri, rotation: Int, brigh
     val result = Bitmap.createBitmap(rotated.width, rotated.height, Bitmap.Config.RGB_565)
     for (y in 0 until rotated.height) for (x in 0 until rotated.width) {
         val p = rotated.getPixel(x, y)
-        val rawLuminance = (android.graphics.Color.red(p) * 299 + android.graphics.Color.green(p) * 587 + android.graphics.Color.blue(p) * 114) / 1000f
+        val alpha = android.graphics.Color.alpha(p)
+        val red = (android.graphics.Color.red(p) * alpha + 255 * (255 - alpha)) / 255
+        val green = (android.graphics.Color.green(p) * alpha + 255 * (255 - alpha)) / 255
+        val blue = (android.graphics.Color.blue(p) * alpha + 255 * (255 - alpha)) / 255
+        val rawLuminance = (red * 299 + green * 587 + blue * 114) / 1000f
         val contrastFactor = (contrast.coerceIn(0f, 200f) / 100f)
         val adjusted = (((rawLuminance - 127.5f) * contrastFactor) + 127.5f + brightness.coerceIn(-100f, 100f) * 1.8f).toInt().coerceIn(0, 255)
         result.setPixel(x, y, if (adjusted < 160) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
