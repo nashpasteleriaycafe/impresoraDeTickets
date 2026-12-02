@@ -119,7 +119,18 @@ object UsbEscPosPrinter {
         val availableWidth = (width - margin * 2).coerceAtLeast(1)
         val source = template.content
         val containsHtml = Regex("""<[a-zA-Z][^>]*>""").containsMatchIn(source)
-        val normalizedHtml = if (containsHtml) normalizeRichHtml(source) else ""
+        var normalizedHtml = if (containsHtml) normalizeRichHtml(source) else ""
+        // The traditional editor's normal monospace text currently fits about 18 characters
+        // across its on-screen paper while the physical 58 mm ticket fits 25 at the same
+        // setting. Scale only explicit rich-text sizes by that measured ratio so printed
+        // text matches the editor's apparent size. Automatic mode remains unchanged.
+        if (!automatic && containsHtml) {
+            val traditionalPrintScale = 25f / 18f
+            normalizedHtml = Regex("""data-nash-size="([0-9.]+)"""").replace(normalizedHtml) { match ->
+                val originalSize = match.groupValues[1].toFloatOrNull() ?: return@replace match.value
+                """data-nash-size="${"%.2f".format(java.util.Locale.US, originalSize * traditionalPrintScale)}""""
+            }
+        }
         val parsed = if (containsHtml) {
             android.text.Html.fromHtml(normalizedHtml, android.text.Html.FROM_HTML_MODE_LEGACY)
         } else {
