@@ -1246,7 +1246,7 @@ private fun RichTicketEditor(
                                 }
                             }, "TicketEditor")
                             webViewClient = WebViewClient()
-                            val page = "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{font-family:Arial,sans-serif;font-size:16px;color:#30262a;padding:10px;margin:0;min-height:280px;outline:none}table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{border:1px solid #c9aab3;padding:5px;min-width:30px;word-break:break-word}p{margin:0 0 8px}</style><script>let savedRange=null;function rememberSelection(force){let s=window.getSelection();if(s&&s.rangeCount){let r=s.getRangeAt(0);if(!r.collapsed||force||!savedRange)savedRange=r.cloneRange();}}function runEditorCommand(cmd,val){let s=window.getSelection();document.body.focus();if(savedRange&&s){try{s.removeAllRanges();s.addRange(savedRange);}catch(e){}}document.execCommand(cmd,false,val===undefined?null:val);rememberSelection(true);TicketEditor.changed(document.body.innerHTML);}</script></head><body contenteditable=\"true\" onmouseup=\"rememberSelection(false)\" onkeyup=\"rememberSelection(false)\" oninput=\"rememberSelection(false);TicketEditor.changed(document.body.innerHTML)\"></body></html>"
+                            val page = "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{font-family:Arial,sans-serif;font-size:16px;color:#30262a;padding:10px;margin:0;min-height:280px;outline:none}table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{border:1px solid #c9aab3;padding:5px;min-width:30px;word-break:break-word}p{margin:0 0 8px}</style></head><body contenteditable=\"true\" oninput=\"TicketEditor.changed(document.body.innerHTML)\"></body></html>"
                             loadDataWithBaseURL(null, page, "text/html", "UTF-8", null)
                             post {
                                 evaluateJavascript(
@@ -1299,7 +1299,7 @@ private fun RichTicketEditor(
                     listOf("Arial" to "Arial", "Serif" to "serif", "Monospace" to "monospace", "Sans serif" to "sans-serif")
                         .forEach { (label, value) ->
                             DropdownMenuItem(text = { Text(label) }, onClick = {
-                                web?.evaluateJavascript("runEditorCommand('fontName'," + org.json.JSONObject.quote(value) + ")", null)
+                                web?.evaluateJavascript("document.execCommand('fontName',false,'" + value + "')", null)
                                 fonts = false
                             })
                         }
@@ -1320,7 +1320,7 @@ private fun RichTicketEditor(
                     listOf("Chico" to 2, "Normal" to 3, "Grande" to 5, "Muy grande" to 6)
                         .forEach { (label, value) ->
                             DropdownMenuItem(text = { Text(label) }, onClick = {
-                                web?.evaluateJavascript("runEditorCommand('fontSize'," + org.json.JSONObject.quote(value.toString()) + ")", null)
+                                web?.evaluateJavascript("document.execCommand('fontSize',false,'" + value + "')", null)
                                 sizes = false
                             })
                         }
@@ -1328,13 +1328,13 @@ private fun RichTicketEditor(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 OutlinedButton(
-                    onClick = { web?.evaluateJavascript("runEditorCommand('bold')", null) },
+                    onClick = { web?.evaluateJavascript("document.execCommand('bold')", null) },
                     modifier = compactButtonModifier,
                     contentPadding = PaddingValues(0.dp),
                     colors = toolbarColors
                 ) { Icon(Icons.Default.FormatBold, contentDescription = "Negrita", tint = RoseDark) }
                 OutlinedButton(
-                    onClick = { web?.evaluateJavascript("runEditorCommand('italic')", null) },
+                    onClick = { web?.evaluateJavascript("document.execCommand('italic')", null) },
                     modifier = compactButtonModifier,
                     contentPadding = PaddingValues(0.dp),
                     colors = toolbarColors
@@ -1342,7 +1342,7 @@ private fun RichTicketEditor(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 OutlinedButton(
-                    onClick = { web?.evaluateJavascript("runEditorCommand('underline')", null) },
+                    onClick = { web?.evaluateJavascript("document.execCommand('underline')", null) },
                     modifier = compactButtonModifier,
                     contentPadding = PaddingValues(0.dp),
                     colors = toolbarColors
@@ -1351,7 +1351,7 @@ private fun RichTicketEditor(
                     onClick = {
                         val tableHtml = """<table border="1" style="width:100%;border-collapse:collapse"><tr><td>Celda 1</td><td>Celda 2</td></tr><tr><td>Celda 3</td><td>Celda 4</td></tr></table><p><br></p>"""
                         web?.evaluateJavascript(
-                            "runEditorCommand('insertHTML'," + org.json.JSONObject.quote(tableHtml) + ")",
+                            "document.execCommand('insertHTML',false," + org.json.JSONObject.quote(tableHtml) + ")",
                             null
                         )
                     },
@@ -1362,20 +1362,20 @@ private fun RichTicketEditor(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 OutlinedButton(
-                    onClick = { web?.evaluateJavascript("runEditorCommand('justifyLeft')", null) },
+                    onClick = { web?.evaluateJavascript("document.execCommand('justifyLeft')", null) },
                     modifier = compactButtonModifier,
                     contentPadding = PaddingValues(0.dp),
                     colors = toolbarColors
                 ) { Icon(Icons.Default.FormatAlignLeft, contentDescription = "Alinear a la izquierda", tint = RoseDark) }
                 OutlinedButton(
-                    onClick = { web?.evaluateJavascript("runEditorCommand('justifyCenter')", null) },
+                    onClick = { web?.evaluateJavascript("document.execCommand('justifyCenter')", null) },
                     modifier = compactButtonModifier,
                     contentPadding = PaddingValues(0.dp),
                     colors = toolbarColors
                 ) { Icon(Icons.Default.FormatAlignCenter, contentDescription = "Centrar", tint = RoseDark) }
             }
             OutlinedButton(
-                onClick = { web?.evaluateJavascript("runEditorCommand('justifyRight')", null) },
+                onClick = { web?.evaluateJavascript("document.execCommand('justifyRight')", null) },
                 modifier = Modifier.size(38.dp),
                 contentPadding = PaddingValues(0.dp),
                 colors = toolbarColors
@@ -1395,7 +1395,7 @@ private fun RichTicketEditor(
                     listOf("Fecha" to "{{fecha}}", "Hora" to "{{hora}}", "Producto" to "{{producto}}", "Cantidad" to "{{cantidad}}", "Precio" to "{{precio}}", "Total" to "{{total}}")
                         .forEach { (label, value) ->
                             DropdownMenuItem(text = { Text(label) }, onClick = {
-                                web?.evaluateJavascript("runEditorCommand('insertText'," + org.json.JSONObject.quote(value) + ")", null)
+                                web?.evaluateJavascript("document.execCommand('insertText',false,'" + value + "')", null)
                                 vars = false
                             })
                         }
