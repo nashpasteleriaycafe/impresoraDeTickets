@@ -106,7 +106,8 @@ data class TicketTemplate(
     val feedLines: Int = 3,
     val cutAfterPrint: Boolean = true,
     val designMode: String = "Ajuste automático", val fontSize: Int = 24, val fontFamily: String = "Sans Serif",
-    val alignment: String = "Izquierda", val bold: Boolean = false, val underline: Boolean = false, val italic: Boolean = false
+    val alignment: String = "Izquierda", val bold: Boolean = false, val underline: Boolean = false, val italic: Boolean = false,
+    val horizontalText: Boolean = false
 )
 
 private enum class AppTab(val title: String) {
@@ -152,7 +153,8 @@ private fun TicketApp(context: Context) {
                         feedLines = o.optInt("feedLines", 3),
                         cutAfterPrint = o.optBoolean("cutAfterPrint", true),
                         designMode = o.optString("designMode", "Ajuste automático"), fontSize = o.optInt("fontSize", 24), fontFamily = o.optString("fontFamily", "Sans Serif"),
-                        alignment = o.optString("alignment", "Izquierda"), bold = o.optBoolean("bold", false), underline = o.optBoolean("underline", false), italic = o.optBoolean("italic", false)
+                        alignment = o.optString("alignment", "Izquierda"), bold = o.optBoolean("bold", false), underline = o.optBoolean("underline", false), italic = o.optBoolean("italic", false),
+                        horizontalText = o.optBoolean("horizontalText", false)
                     ))
                 }
             }
@@ -208,6 +210,7 @@ private fun TicketApp(context: Context) {
     }
     val designText = designValue.text
     var designMode by remember(selected?.id) { mutableStateOf(selected?.designMode ?: "Ajuste automático") }
+    var horizontalText by remember(selected?.id) { mutableStateOf(selected?.horizontalText ?: false) }
     var traditionalFontSize by remember(selected?.id) { mutableIntStateOf(selected?.fontSize ?: 24) }
     var traditionalFont by remember(selected?.id) { mutableStateOf(selected?.fontFamily ?: "Sans Serif") }
     var traditionalAlignment by remember(selected?.id) { mutableStateOf(selected?.alignment ?: "Izquierda") }
@@ -314,7 +317,7 @@ private fun TicketApp(context: Context) {
                 put("id", t.id); put("name", t.name); put("content", t.content)
                 put("paperWidth", t.paperWidth); put("feedLines", t.feedLines); put("cutAfterPrint", t.cutAfterPrint)
                 put("designMode", t.designMode); put("fontSize", t.fontSize); put("fontFamily", t.fontFamily); put("alignment", t.alignment)
-                put("bold", t.bold); put("underline", t.underline); put("italic", t.italic)
+                put("bold", t.bold); put("underline", t.underline); put("italic", t.italic); put("horizontalText", t.horizontalText)
             })
         }
         prefs.edit().putString("items", arr.toString()).apply()
@@ -368,11 +371,12 @@ private fun TicketApp(context: Context) {
                     Spacer(Modifier.weight(1f))
                     FilterChip(selected = !traditional, onClick = { designMode = "Ajuste automático" }, label = { Text("Automático", fontSize = 10.sp) })
                     FilterChip(selected = traditional, onClick = { designMode = "Tradicional" }, label = { Text("Tradicional", fontSize = 10.sp) })
+                    FilterChip(selected = horizontalText, onClick = { horizontalText = !horizontalText }, label = { Text("A lo largo", fontSize = 10.sp) })
                 }
                 if (traditional) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         IconButton(onClick = {
-                            val updated = template.copy(content = traditionalHtml, designMode = designMode, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, paperWidth = paperWidth)
+                            val updated = template.copy(content = traditionalHtml, designMode = designMode, horizontalText = horizontalText, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, paperWidth = paperWidth)
                             updateTemplate(templates, updated, ::persist)
                             requestTicketPrint(updated)
                         }) { Icon(Icons.Default.Print, "Imprimir", tint = RoseDark) }
@@ -445,6 +449,7 @@ private fun TicketApp(context: Context) {
                                 Spacer(Modifier.weight(1f))
                                 FilterChip(selected = !traditional, onClick = { designMode = "Ajuste automático" }, label = { Text("Automático", fontSize = 11.sp) })
                                 FilterChip(selected = traditional, onClick = { designMode = "Tradicional" }, label = { Text("Tradicional", fontSize = 11.sp) })
+                                FilterChip(selected = horizontalText, onClick = { horizontalText = !horizontalText }, label = { Text("A lo largo", fontSize = 11.sp) })
                             }
 
                             if (traditional) {
@@ -827,7 +832,7 @@ private fun TicketApp(context: Context) {
                         val created = TicketTemplate(
                             name = name,
                             content = if (activeTab == AppTab.DESIGN) { if (designMode == "Tradicional") traditionalHtml else serializeRichText(designValue.annotatedString, ticketPreviewScale) } else source?.content ?: "",
-                            designMode = if (activeTab == AppTab.DESIGN) designMode else source?.designMode ?: "Ajuste automático", fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, bold = if (designMode == "Tradicional") false else traditionalBold, underline = if (designMode == "Tradicional") false else traditionalUnderline, italic = if (designMode == "Tradicional") false else traditionalItalic,
+                            designMode = if (activeTab == AppTab.DESIGN) designMode else source?.designMode ?: "Ajuste automático", horizontalText = if (activeTab == AppTab.DESIGN) horizontalText else source?.horizontalText ?: false, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, bold = if (designMode == "Tradicional") false else traditionalBold, underline = if (designMode == "Tradicional") false else traditionalUnderline, italic = if (designMode == "Tradicional") false else traditionalItalic,
                             paperWidth = paperWidth,
                             feedLines = source?.feedLines ?: 3,
                             cutAfterPrint = source?.cutAfterPrint ?: true
