@@ -415,7 +415,7 @@ private fun TicketApp(context: Context) {
                             )
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 IconButton(onClick = {
-                                    val updated = template.copy(content = serializeRichText(designValue.annotatedString, ticketPreviewScale), designMode = designMode, paperWidth = paperWidth)
+                                    val updated = template.copy(content = serializeRichText(designValue.annotatedString, ticketPreviewScale), designMode = designMode, horizontalText = horizontalText, paperWidth = paperWidth)
                                     updateTemplate(templates, updated, ::persist)
                                     requestTicketPrint(updated)
                                 }) { Icon(Icons.Default.Print, "Imprimir", tint = RoseDark) }
@@ -455,7 +455,7 @@ private fun TicketApp(context: Context) {
                             if (traditional) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                     IconButton(onClick = {
-                                        val updated = template.copy(content = traditionalHtml, designMode = designMode, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, paperWidth = paperWidth)
+                                        val updated = template.copy(content = traditionalHtml, designMode = designMode, horizontalText = horizontalText, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, paperWidth = paperWidth)
                                         updateTemplate(templates, updated, ::persist)
                                         requestTicketPrint(updated)
                                     }) { Icon(Icons.Default.Print, "Imprimir", tint = RoseDark) }
@@ -487,7 +487,7 @@ private fun TicketApp(context: Context) {
                                 if (!traditional) {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                         IconButton(onClick = {
-                                            val updated = template.copy(content = serializeRichText(designValue.annotatedString, ticketPreviewScale), designMode = designMode, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, bold = false, underline = false, italic = false, paperWidth = paperWidth)
+                                            val updated = template.copy(content = serializeRichText(designValue.annotatedString, ticketPreviewScale), designMode = designMode, horizontalText = horizontalText, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, bold = false, underline = false, italic = false, paperWidth = paperWidth)
                                             updateTemplate(templates, updated, ::persist)
                                             requestTicketPrint(updated)
                                         }) { Icon(Icons.Default.Print, contentDescription = "Imprimir", tint = RoseDark) }
@@ -531,7 +531,7 @@ private fun TicketApp(context: Context) {
                                         }
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             OutlinedButton(onClick = {
-                                                val updated = template.copy(content = traditionalHtml, designMode = designMode, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, bold = false, underline = false, italic = false, paperWidth = paperWidth)
+                                                val updated = template.copy(content = traditionalHtml, designMode = designMode, horizontalText = horizontalText, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, bold = false, underline = false, italic = false, paperWidth = paperWidth)
                                                 updateTemplate(templates, updated, ::persist)
                                                 requestTicketPrint(updated)
                                             }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Print, null); Spacer(Modifier.width(4.dp)); Text("Imprimir") }
@@ -566,7 +566,7 @@ private fun TicketApp(context: Context) {
                                                         }
                                                 }
                                             }
-                                            OutlinedButton(onClick = { val updated = template.copy(content = serializeRichText(designValue.annotatedString, ticketPreviewScale), designMode = designMode, paperWidth = paperWidth); updateTemplate(templates, updated, ::persist); requestTicketPrint(updated) }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Print, null); Spacer(Modifier.width(4.dp)); Text("Imprimir") }
+                                            OutlinedButton(onClick = { val updated = template.copy(content = serializeRichText(designValue.annotatedString, ticketPreviewScale), designMode = designMode, horizontalText = horizontalText, paperWidth = paperWidth); updateTemplate(templates, updated, ::persist); requestTicketPrint(updated) }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Print, null); Spacer(Modifier.width(4.dp)); Text("Imprimir") }
                                             Button(onClick = { newTemplateName = ""; showSaveTemplateDialog = true }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Save, null); Spacer(Modifier.width(4.dp)); Text("Guardar como") }
                                         }
                                     }
