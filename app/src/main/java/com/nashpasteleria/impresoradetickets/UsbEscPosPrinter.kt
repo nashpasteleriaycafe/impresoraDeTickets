@@ -113,7 +113,96 @@ object UsbEscPosPrinter {
     private fun renderTraditionalTicketText(template: TicketTemplate): Bitmap =
         renderRichTicketText(template, automatic = false)
 
+
+    /**
+     * Renders text rotated 90 degrees so the baseline follows the length of the roll.
+     * The raster remains exactly paper-width wide; its height grows with the content.
+     */
+    private fun renderHorizontalTicketText(template: TicketTemplate, automatic: Boolean): Bitmap {
+        val width = if (template.paperWidth <= 58) 384 else 576
+        val margin = 8
+        val usableAcrossPaper = (width - margin * 2).coerceAtLeast(1)
+        val source = template.content
+        val containsHtml = Regex("""<[a-zA-Z][^>]*>""").containsMatchIn(source)
+        val normalizedHtml = if (containsHtml) normalizeRichHtml(source) else ""
+        val parsed = if (containsHtml) {
+            android.text.Html.fromHtml(normalizedHtml, android.text.Html.FROM_HTML_MODE_LEGACY)
+        } else {
+            android.text.SpannableStringBuilder(source.replace("\r\n", "\n").replace('\r', '\n'))
+        }
+        val rich = android.text.SpannableStringBuilder(parsed)
+        // This mode is a continuous strip along the roll. Preserve all characters,
+        // converting explicit line breaks to spaces instead of wrapping or truncating.
+        for (i in 0 until rich.length) if (rich[i] == '\n' || rich[i] == '\r') rich[i] = ' '
+        val family = when (template.fontFamily) {
+            "Serif" -> android.graphics.Typeface.SERIF
+            "Monospace" -> android.graphics.Typeface.MONOSPACE
+            else -> android.graphics.Typeface.SANS_SERIF
+        }
+        val widthDensityCorrection = (width.toFloat() / template.paperWidth.coerceAtLeast(1)) / (384f / 58f)
+        val traditionalScale = (25f / 18f) * widthDensityCorrection
+        val baseSize = if (automatic) (usableAcrossPaper * 0.82f).coerceAtLeast(8f)
+            else (template.fontSize.toFloat().coerceIn(8f, 80f) * traditionalScale).coerceAtMost(140f)
+        val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.BLACK
+            textSize = baseSize
+            typeface = android.graphics.Typeface.create(family,
+                if (!containsHtml && template.bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            isUnderlineText = !containsHtml && template.underline
+        }
+        if (automatic && rich.isNotEmpty()) {
+            rich.getSpans(0, rich.length, android.text.style.AbsoluteSizeSpan::class.java).forEach { rich.removeSpan(it) }
+            rich.getSpans(0, rich.length, android.text.style.RelativeSizeSpan::class.java).forEach { rich.removeSpan(it) }
+            rich.setSpan(android.text.style.AbsoluteSizeSpan(baseSize.toInt().coerceAtLeast(1), false),
+                0, rich.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        } else if (!automatic && containsHtml) {
+            // Keep explicitly selected sizes from the rich editor, calibrated for print.
+            val exactSizeTag = Regex("""<font\b([^>]*)data-nash-size="([0-9.]+)"([^>]*)>(.*?)</font>""",
+                setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+            var searchFrom = 0
+            exactSizeTag.findAll(normalizedHtml).forEach { match ->
+                val originalSize = match.groupValues[2].toFloatOrNull() ?: return@forEach
+                val spanText = android.text.Html.fromHtml(match.groupValues[4], android.text.Html.FROM_HTML_MODE_LEGACY).toString().replace('\n', ' ')
+                if (spanText.isNotEmpty() && searchFrom <= rich.length) {
+                    val start = rich.indexOf(spanText, searchFrom)
+                    if (start >= 0) {
+                        val end = (start + spanText.length).coerceAtMost(rich.length)
+                        rich.setSpan(android.text.style.AbsoluteSizeSpan((originalSize * traditionalScale).toInt().coerceAtLeast(1), false),
+                            start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        searchFrom = end
+                    }
+                }
+            }
+        }
+        if (rich.isEmpty()) {
+            return Bitmap.createBitmap(width, 24, Bitmap.Config.ARGB_8888).also {
+                android.graphics.Canvas(it).drawColor(android.graphics.Color.WHITE)
+            }
+        }
+        val desired = android.text.Layout.getDesiredWidth(rich, paint).toInt().coerceAtLeast(1)
+        val stripLength = (desired + margin * 2 + 12).coerceAtLeast(width)
+        val layout = android.text.StaticLayout.Builder.obtain(rich, 0, rich.length, paint, stripLength - margin * 2)
+            .setAlignment(android.text.Layout.Alignment.ALIGN_NORMAL)
+            .setIncludePad(false)
+            .setLineSpacing(0f, 1f)
+            .setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)
+            .setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)
+            .setMaxLines(1)
+            .build()
+        val bitmapHeight = (stripLength + 2).coerceAtLeast(24)
+        val bitmap = Bitmap.createBitmap(width, bitmapHeight, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        canvas.drawColor(android.graphics.Color.WHITE)
+        canvas.save()
+        canvas.rotate(90f)
+        canvas.translate(0f, -bitmapHeight.toFloat())
+        layout.draw(canvas.apply { translate(margin.toFloat(), ((width - layout.height) / 2f)) })
+        canvas.restore()
+        return bitmap
+    }
+
     private fun renderRichTicketText(template: TicketTemplate, automatic: Boolean): Bitmap {
+        if (template.horizontalText) return renderHorizontalTicketText(template, automatic)
         val width = if (template.paperWidth <= 58) 384 else 576
         val margin = 12
         val availableWidth = (width - margin * 2).coerceAtLeast(1)
