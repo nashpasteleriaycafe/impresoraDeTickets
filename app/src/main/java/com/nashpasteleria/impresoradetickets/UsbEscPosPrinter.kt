@@ -133,7 +133,7 @@ object UsbEscPosPrinter {
         val rich = android.text.SpannableStringBuilder(parsed)
         // This mode is a continuous strip along the roll. Preserve all characters,
         // converting explicit line breaks to spaces instead of wrapping or truncating.
-        for (i in 0 until rich.length) if (rich[i] == '\n' || rich[i] == '\r') rich[i] = ' '
+        for (i in rich.length - 1 downTo 0) if (rich[i] == '\n' || rich[i] == '\r') rich.replace(i, i + 1, " ")
         val family = when (template.fontFamily) {
             "Serif" -> android.graphics.Typeface.SERIF
             "Monospace" -> android.graphics.Typeface.MONOSPACE
