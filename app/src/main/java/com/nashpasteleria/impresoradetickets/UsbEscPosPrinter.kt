@@ -271,39 +271,69 @@ object UsbEscPosPrinter {
         // Automatic mode sizes each explicit paragraph independently, matching the
         // preview behavior. Preserve explicitly formatted HTML sizes when present.
         if (automatic && rich.isNotEmpty()) {
-            // Automatic mode derives a size per paragraph from the actual text width.
-            // A hard upper cap on each line made nearly every short line hit the same
-            // maximum size, which is why the previous version looked uniform.
+            // The automatic mode must look like a compact rectangle: each source row
+            // fills the same printable width, while shorter rows use taller lettering.
+            // Cap row height according to row count so a one-word row cannot create
+            // enormous gaps and push the remaining ticket far down.
             rich.getSpans(0, rich.length, android.text.style.AbsoluteSizeSpan::class.java)
                 .forEach { rich.removeSpan(it) }
             rich.getSpans(0, rich.length, android.text.style.RelativeSizeSpan::class.java)
                 .forEach { rich.removeSpan(it) }
 
-            val lineRanges = mutableListOf<Pair<Int, Int>>()
-            var lineStart = 0
-            while (lineStart < rich.length) {
-                val newline = rich.indexOf("\n", lineStart)
-                val lineEnd = if (newline < 0) rich.length else newline
-                if (lineEnd > lineStart) lineRanges.add(lineStart to lineEnd)
-                if (newline < 0) break
-                lineStart = newline + 1
+            val lines = mutableListOf<android.text.SpannableStringBuilder>()
+            var rowStart = 0
+            for (index in 0..rich.length) {
+                if (index == rich.length || rich[index] == '\\n') {
+                    lines.add(android.text.SpannableStringBuilder(rich.subSequence(rowStart, index)))
+                    rowStart = index + 1
+                }
             }
-            val targetLineWidth = (availableWidth - 20f).coerceAtLeast(1f)
-            lineRanges.forEach { (start, end) ->
-                val measured = paint.measureText(rich, start, end).coerceAtLeast(1f)
-                // Each line is scaled independently to occupy the usable ticket width.
-                // This mirrors the automatic preview instead of applying a square-root
-                // growth factor that left short lines visibly narrower than the paper.
-                val lineSizePx = (baseSize * targetLineWidth / measured)
-                    .toInt().coerceIn(8, 240)
-                rich.setSpan(
-                    android.text.style.AbsoluteSizeSpan(lineSizePx, false),
-                    start, end,
-                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
+            val targetLineWidth = (availableWidth - 8f).coerceAtLeast(1f)
+            val maxLineSize = (targetLineWidth / (lines.size.coerceAtLeast(1) * 0.82f))
+                .coerceIn(12f, 72f)
+            val bitmapHeight = lines.sumOf { line ->
+                if (line.isEmpty()) (maxLineSize * 1.05f).toInt().coerceAtLeast(1)
+                else {
+                    val measuredAtBase = paint.measureText(line.toString()).coerceAtLeast(1f)
+                    val ideal = baseSize * targetLineWidth / measuredAtBase
+                    ideal.coerceIn(8f, maxLineSize).toInt().coerceAtLeast(1) + 2
+                }
+            }.coerceAtLeast(24) + 12
+            val bitmap = Bitmap.createBitmap(width, bitmapHeight, Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bitmap)
+            canvas.drawColor(android.graphics.Color.WHITE)
+            var y = 6f
+            lines.forEach { line ->
+                if (line.isEmpty()) {
+                    y += maxLineSize * 1.05f
+                } else {
+                    val measuredAtBase = paint.measureText(line.toString()).coerceAtLeast(1f)
+                    val lineSize = (baseSize * targetLineWidth / measuredAtBase)
+                        .coerceIn(8f, maxLineSize)
+                    line.setSpan(
+                        android.text.style.AbsoluteSizeSpan(lineSize.toInt().coerceAtLeast(1), false),
+                        0, line.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                    val measuredAtSize = (measuredAtBase * lineSize / baseSize).coerceAtLeast(1f)
+                    val lineWidth = measuredAtSize.toInt().coerceAtLeast(1) + 2
+                    val lineLayout = android.text.StaticLayout.Builder
+                        .obtain(line, 0, line.length, paint, lineWidth)
+                        .setAlignment(android.text.Layout.Alignment.ALIGN_NORMAL)
+                        .setIncludePad(false)
+                        .setLineSpacing(0f, 1f)
+                        .setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)
+                        .setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)
+                        .build()
+                    canvas.save()
+                    canvas.translate(margin.toFloat(), y)
+                    canvas.scale(targetLineWidth / measuredAtSize, 1f)
+                    lineLayout.draw(canvas)
+                    canvas.restore()
+                    y += lineLayout.height.toFloat().coerceAtLeast(lineSize) + 1f
+                }
             }
+            return bitmap
         }
-
         if (rich.isEmpty()) {
             return Bitmap.createBitmap(width, 24, Bitmap.Config.ARGB_8888).also { bitmap ->
                 android.graphics.Canvas(bitmap).drawColor(android.graphics.Color.WHITE)
@@ -318,7 +348,7 @@ object UsbEscPosPrinter {
         val builder = android.text.StaticLayout.Builder.obtain(rich, 0, rich.length, paint, availableWidth)
             .setAlignment(fallbackAlignment)
             .setIncludePad(false)
-            .setLineSpacing(0f, 1f)
+            .setLineSpacing(-2f, 1f)
             .setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)
             .setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
