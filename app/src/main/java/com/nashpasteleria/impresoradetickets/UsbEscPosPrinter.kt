@@ -195,7 +195,7 @@ object UsbEscPosPrinter {
         canvas.drawColor(android.graphics.Color.WHITE)
         canvas.save()
         canvas.rotate(90f)
-        canvas.translate(0f, -bitmapHeight.toFloat())
+        canvas.translate(0f, -width.toFloat())
         layout.draw(canvas.apply { translate(margin.toFloat(), ((width - layout.height) / 2f)) })
         canvas.restore()
         return bitmap
