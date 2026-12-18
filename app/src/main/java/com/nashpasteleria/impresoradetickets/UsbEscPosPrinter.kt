@@ -316,7 +316,7 @@ object UsbEscPosPrinter {
             val lines = mutableListOf<android.text.SpannableStringBuilder>()
             var rowStart = 0
             for (index in 0..rich.length) {
-                if (index == rich.length || rich[index] == '\\n') {
+                if (index == rich.length || rich[index] == '\n') {
                     lines.add(android.text.SpannableStringBuilder(rich.subSequence(rowStart, index)))
                     rowStart = index + 1
                 }
