@@ -131,15 +131,7 @@ object UsbEscPosPrinter {
             android.text.SpannableStringBuilder(source.replace("\r\n", "\n").replace('\r', '\n'))
         }
         val rich = android.text.SpannableStringBuilder(parsed)
-        // HTML paragraphs can introduce extra blank lines when converted by Android.
-        // Collapse only repeated line breaks while retaining the associated formatting spans.
-        var breakIndex = rich.length - 1
-        while (breakIndex > 0) {
-            if (rich[breakIndex] == '\n' && rich[breakIndex - 1] == '\n') {
-                rich.delete(breakIndex, breakIndex + 1)
-            }
-            breakIndex--
-        }
+        // Do not collapse repeated line breaks: they represent intentional blank rows.
         // Keep explicit line breaks: each source line should remain a separate line
         // on the rotated ticket, not be concatenated into one continuous sentence.
         val family = when (template.fontFamily) {
@@ -149,10 +141,10 @@ object UsbEscPosPrinter {
         }
         val widthDensityCorrection = (width.toFloat() / template.paperWidth.coerceAtLeast(1)) / (384f / 58f)
         val traditionalScale = (25f / 18f) * widthDensityCorrection
-        val lineCount = rich.toString().split('\n').count { it.isNotBlank() }.coerceAtLeast(1)
-        // In automatic mode, fit all parallel lines across the paper width rather than
-        // sizing each line as if it were the only one; otherwise only the first line survives rotation.
-        val automaticSize = (usableAcrossPaper * 0.82f / lineCount).coerceAtLeast(8f)
+        val lineCount = rich.toString().split('\n', ignoreCase = false, limit = Int.MAX_VALUE).size.coerceAtLeast(1)
+        // Leave enough room for font ascent/descent and line spacing so the first row
+        // is not clipped at the paper edge. Blank rows also consume printable width.
+        val automaticSize = (usableAcrossPaper * 0.68f / lineCount).coerceAtLeast(8f)
         val baseSize = if (automatic) automaticSize
             else (template.fontSize.toFloat().coerceIn(8f, 80f) * traditionalScale).coerceAtMost(140f)
         val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
