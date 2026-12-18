@@ -135,7 +135,7 @@ object UsbEscPosPrinter {
         // Collapse only repeated line breaks while retaining the associated formatting spans.
         var breakIndex = rich.length - 1
         while (breakIndex > 0) {
-            if (rich[breakIndex] == '\\n' && rich[breakIndex - 1] == '\\n') {
+            if (rich[breakIndex] == '\n' && rich[breakIndex - 1] == '\n') {
                 rich.delete(breakIndex, breakIndex + 1)
             }
             breakIndex--
@@ -149,7 +149,7 @@ object UsbEscPosPrinter {
         }
         val widthDensityCorrection = (width.toFloat() / template.paperWidth.coerceAtLeast(1)) / (384f / 58f)
         val traditionalScale = (25f / 18f) * widthDensityCorrection
-        val lineCount = rich.toString().split('\\n').count { it.isNotBlank() }.coerceAtLeast(1)
+        val lineCount = rich.toString().split('\n').count { it.isNotBlank() }.coerceAtLeast(1)
         // In automatic mode, fit all parallel lines across the paper width rather than
         // sizing each line as if it were the only one; otherwise only the first line survives rotation.
         val automaticSize = (usableAcrossPaper * 0.82f / lineCount).coerceAtLeast(8f)
