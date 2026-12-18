@@ -398,7 +398,8 @@ private fun TicketApp(context: Context) {
                             content = traditionalHtml,
                             onContentChange = { traditionalHtml = it },
                             modifier = Modifier.fillMaxWidth().weight(1f),
-                            paperWidth = paperDisplayWidth
+                            paperWidth = paperDisplayWidth,
+                            horizontalText = horizontalText
                         )
                     }
                 } else {
@@ -1207,7 +1208,8 @@ private fun RichTicketEditor(
     content: String,
     onContentChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    paperWidth: androidx.compose.ui.unit.Dp? = null
+    paperWidth: androidx.compose.ui.unit.Dp? = null,
+    horizontalText: Boolean = false
 ) {
     var web by remember { mutableStateOf<WebView?>(null) }
     val initial = remember(content.take(100), content.length) {
@@ -1267,7 +1269,11 @@ private fun RichTicketEditor(
             }
             if (paperWidth != null) {
                 Card(
-                    modifier = Modifier.width(paperWidth).fillMaxHeight(),
+                    modifier = if (horizontalText) {
+                        Modifier.fillMaxWidth().height(paperWidth)
+                    } else {
+                        Modifier.width(paperWidth).fillMaxHeight()
+                    },
                     shape = RoundedCornerShape(3.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
