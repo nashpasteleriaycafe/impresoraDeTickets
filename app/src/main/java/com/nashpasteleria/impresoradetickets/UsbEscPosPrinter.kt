@@ -224,13 +224,46 @@ object UsbEscPosPrinter {
                 """data-nash-size="${"%.2f".format(java.util.Locale.US, originalSize * traditionalPrintScale)}""""
             }
         }
+        // The editor serializes every visual row as a <p>. Android's legacy HTML
+        // parser adds paragraph margins for every <p>, which created the huge vertical
+        // gaps in both print modes. Parse those as single line breaks, then restore each
+        // paragraph's alignment as a span so alignment is retained without extra margins.
+        val htmlForLayout = if (containsHtml) {
+            normalizedHtml
+                .replace(Regex("""<p\\b[^>]*>""", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("""</p\\s*>""", RegexOption.IGNORE_CASE), "<br>")
+        } else ""
         val parsed = if (containsHtml) {
-            android.text.Html.fromHtml(normalizedHtml, android.text.Html.FROM_HTML_MODE_LEGACY)
+            android.text.Html.fromHtml(htmlForLayout, android.text.Html.FROM_HTML_MODE_LEGACY)
         } else {
-            android.text.SpannableStringBuilder(source.replace("\r\n", "\n").replace('\r', '\n'))
+            android.text.SpannableStringBuilder(source.replace("\\r\\n", "\\n").replace('\\r', '\\n'))
         }
         val rich = android.text.SpannableStringBuilder(parsed)
         if (containsHtml) {
+            val paragraphPattern = Regex("""<p\\b([^>]*)>(.*?)</p\\s*>""",
+                setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+            var paragraphSearchFrom = 0
+            paragraphPattern.findAll(normalizedHtml).forEach { match ->
+                val align = Regex("""\\balign\\s*=\\s*["'](left|center|right|justify)["']""", RegexOption.IGNORE_CASE)
+                    .find(match.groupValues[1])?.groupValues?.get(1)?.lowercase()
+                val paragraphText = android.text.Html.fromHtml(match.groupValues[2], android.text.Html.FROM_HTML_MODE_LEGACY)
+                    .toString().trimEnd('\\n')
+                if (!paragraphText.isNullOrEmpty() && paragraphSearchFrom <= rich.length) {
+                    val paragraphStart = rich.indexOf(paragraphText, paragraphSearchFrom)
+                    if (paragraphStart >= 0) {
+                        val paragraphEnd = (paragraphStart + paragraphText.length).coerceAtMost(rich.length)
+                        val paragraphAlignment = when (align) {
+                            "center" -> android.text.Layout.Alignment.ALIGN_CENTER
+                            "right" -> android.text.Layout.Alignment.ALIGN_OPPOSITE
+                            "justify" -> android.text.Layout.Alignment.ALIGN_NORMAL
+                            else -> android.text.Layout.Alignment.ALIGN_NORMAL
+                        }
+                        rich.setSpan(android.text.style.AlignmentSpan.Standard(paragraphAlignment),
+                            paragraphStart, paragraphEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        paragraphSearchFrom = paragraphEnd
+                    }
+                }
+            }
             // HTML font sizes are coarse; restore the original CSS pixel size on each converted span.
             val exactSizeTag = Regex("""<font\b([^>]*)data-nash-size="([0-9.]+)"([^>]*)>(.*?)</font>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
             var searchFrom = 0
