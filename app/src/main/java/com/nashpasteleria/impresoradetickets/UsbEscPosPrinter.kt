@@ -296,7 +296,7 @@ object UsbEscPosPrinter {
                 else {
                     val measuredAtBase = paint.measureText(line.toString()).coerceAtLeast(1f)
                     val ideal = baseSize * targetLineWidth / measuredAtBase
-                    ideal.coerceIn(8f, maxLineSize).toInt().coerceAtLeast(1) + 2
+                    (ideal.coerceIn(8f, maxLineSize) * 1.5f).toInt().coerceAtLeast(1)
                 }
             }.coerceAtLeast(24) + 12
             val bitmap = Bitmap.createBitmap(width, bitmapHeight, Bitmap.Config.ARGB_8888)
