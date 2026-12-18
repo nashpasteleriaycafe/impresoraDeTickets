@@ -247,7 +247,7 @@ object UsbEscPosPrinter {
                 }
             }
         }
-        while (rich.isNotEmpty() && rich.last() == '\n') rich.delete(rich.length - 1, rich.length)
+        // Keep trailing newlines: each one represents an intentional blank printed row.
 
         val family = when (template.fontFamily) {
             "Serif" -> android.graphics.Typeface.SERIF
@@ -318,7 +318,7 @@ object UsbEscPosPrinter {
         val builder = android.text.StaticLayout.Builder.obtain(rich, 0, rich.length, paint, availableWidth)
             .setAlignment(fallbackAlignment)
             .setIncludePad(false)
-            .setLineSpacing(0f, 1.10f)
+            .setLineSpacing(0f, 1f)
             .setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)
             .setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
