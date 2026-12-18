@@ -131,9 +131,8 @@ object UsbEscPosPrinter {
             android.text.SpannableStringBuilder(source.replace("\r\n", "\n").replace('\r', '\n'))
         }
         val rich = android.text.SpannableStringBuilder(parsed)
-        // This mode is a continuous strip along the roll. Preserve all characters,
-        // converting explicit line breaks to spaces instead of wrapping or truncating.
-        for (i in rich.length - 1 downTo 0) if (rich[i] == '\n' || rich[i] == '\r') rich.replace(i, i + 1, " ")
+        // Keep explicit line breaks: each source line should remain a separate line
+        // on the rotated ticket, not be concatenated into one continuous sentence.
         val family = when (template.fontFamily) {
             "Serif" -> android.graphics.Typeface.SERIF
             "Monospace" -> android.graphics.Typeface.MONOSPACE
@@ -187,7 +186,6 @@ object UsbEscPosPrinter {
             .setLineSpacing(0f, 1f)
             .setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)
             .setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)
-            .setMaxLines(1)
             .build()
         val bitmapHeight = (stripLength + 2).coerceAtLeast(24)
         val bitmap = Bitmap.createBitmap(width, bitmapHeight, Bitmap.Config.ARGB_8888)
