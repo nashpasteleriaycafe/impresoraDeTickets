@@ -229,9 +229,14 @@ object UsbEscPosPrinter {
         // gaps in both print modes. Parse those as single line breaks, then restore each
         // paragraph's alignment as a span so alignment is retained without extra margins.
         val htmlForLayout = if (containsHtml) {
+            // Emit exactly one line break between paragraphs, never an extra trailing row.
+            // Empty paragraphs remain as consecutive breaks, preserving intentional blank rows.
+            var paragraphCount = 0
             normalizedHtml
-                .replace(Regex("""<p\b[^>]*>""", RegexOption.IGNORE_CASE), "")
-                .replace(Regex("""</p\s*>""", RegexOption.IGNORE_CASE), "<br>")
+                .replace(Regex("""<p\b[^>]*>""", RegexOption.IGNORE_CASE)) {
+                    if (paragraphCount++ == 0) "" else "<br>"
+                }
+                .replace(Regex("""</p\s*>""", RegexOption.IGNORE_CASE), "")
         } else ""
         val parsed = if (containsHtml) {
             android.text.Html.fromHtml(htmlForLayout, android.text.Html.FROM_HTML_MODE_LEGACY)
