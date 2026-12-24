@@ -106,8 +106,7 @@ data class TicketTemplate(
     val feedLines: Int = 3,
     val cutAfterPrint: Boolean = true,
     val designMode: String = "Ajuste automático", val fontSize: Int = 24, val fontFamily: String = "Sans Serif",
-    val alignment: String = "Izquierda", val bold: Boolean = false, val underline: Boolean = false, val italic: Boolean = false,
-    val horizontalText: Boolean = false
+    val alignment: String = "Izquierda", val bold: Boolean = false, val underline: Boolean = false, val italic: Boolean = false
 )
 
 private enum class AppTab(val title: String) {
@@ -153,8 +152,7 @@ private fun TicketApp(context: Context) {
                         feedLines = o.optInt("feedLines", 3),
                         cutAfterPrint = o.optBoolean("cutAfterPrint", true),
                         designMode = o.optString("designMode", "Ajuste automático"), fontSize = o.optInt("fontSize", 24), fontFamily = o.optString("fontFamily", "Sans Serif"),
-                        alignment = o.optString("alignment", "Izquierda"), bold = o.optBoolean("bold", false), underline = o.optBoolean("underline", false), italic = o.optBoolean("italic", false),
-                        horizontalText = o.optBoolean("horizontalText", false)
+                        alignment = o.optString("alignment", "Izquierda"), bold = o.optBoolean("bold", false), underline = o.optBoolean("underline", false), italic = o.optBoolean("italic", false)
                     ))
                 }
             }
@@ -210,7 +208,6 @@ private fun TicketApp(context: Context) {
     }
     val designText = designValue.text
     var designMode by remember(selected?.id) { mutableStateOf(selected?.designMode ?: "Ajuste automático") }
-    var horizontalText by remember(selected?.id) { mutableStateOf(selected?.horizontalText ?: false) }
     var traditionalFontSize by remember(selected?.id) { mutableIntStateOf(selected?.fontSize ?: 24) }
     var traditionalFont by remember(selected?.id) { mutableStateOf(selected?.fontFamily ?: "Sans Serif") }
     var traditionalAlignment by remember(selected?.id) { mutableStateOf(selected?.alignment ?: "Izquierda") }
@@ -317,7 +314,7 @@ private fun TicketApp(context: Context) {
                 put("id", t.id); put("name", t.name); put("content", t.content)
                 put("paperWidth", t.paperWidth); put("feedLines", t.feedLines); put("cutAfterPrint", t.cutAfterPrint)
                 put("designMode", t.designMode); put("fontSize", t.fontSize); put("fontFamily", t.fontFamily); put("alignment", t.alignment)
-                put("bold", t.bold); put("underline", t.underline); put("italic", t.italic); put("horizontalText", t.horizontalText)
+                put("bold", t.bold); put("underline", t.underline); put("italic", t.italic)
             })
         }
         prefs.edit().putString("items", arr.toString()).apply()
@@ -371,12 +368,11 @@ private fun TicketApp(context: Context) {
                     Spacer(Modifier.weight(1f))
                     FilterChip(selected = !traditional, onClick = { designMode = "Ajuste automático" }, label = { Text("Automático", fontSize = 10.sp) })
                     FilterChip(selected = traditional, onClick = { designMode = "Tradicional" }, label = { Text("Tradicional", fontSize = 10.sp) })
-                    FilterChip(selected = horizontalText, onClick = { horizontalText = !horizontalText }, label = { Text("A lo largo", fontSize = 10.sp) })
                 }
                 if (traditional) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         IconButton(onClick = {
-                            val updated = template.copy(content = traditionalHtml, designMode = designMode, horizontalText = horizontalText, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, paperWidth = paperWidth)
+                            val updated = template.copy(content = traditionalHtml, designMode = designMode, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, paperWidth = paperWidth)
                             updateTemplate(templates, updated, ::persist)
                             requestTicketPrint(updated)
                         }) { Icon(Icons.Default.Print, "Imprimir", tint = RoseDark) }
@@ -398,8 +394,7 @@ private fun TicketApp(context: Context) {
                             content = traditionalHtml,
                             onContentChange = { traditionalHtml = it },
                             modifier = Modifier.fillMaxWidth().weight(1f),
-                            paperWidth = paperDisplayWidth,
-                            horizontalText = horizontalText
+                            paperWidth = paperDisplayWidth
                         )
                     }
                 } else {
@@ -416,7 +411,7 @@ private fun TicketApp(context: Context) {
                             )
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 IconButton(onClick = {
-                                    val updated = template.copy(content = serializeRichText(designValue.annotatedString, ticketPreviewScale), designMode = designMode, horizontalText = horizontalText, paperWidth = paperWidth)
+                                    val updated = template.copy(content = serializeRichText(designValue.annotatedString, ticketPreviewScale), designMode = designMode, paperWidth = paperWidth)
                                     updateTemplate(templates, updated, ::persist)
                                     requestTicketPrint(updated)
                                 }) { Icon(Icons.Default.Print, "Imprimir", tint = RoseDark) }
@@ -450,13 +445,12 @@ private fun TicketApp(context: Context) {
                                 Spacer(Modifier.weight(1f))
                                 FilterChip(selected = !traditional, onClick = { designMode = "Ajuste automático" }, label = { Text("Automático", fontSize = 11.sp) })
                                 FilterChip(selected = traditional, onClick = { designMode = "Tradicional" }, label = { Text("Tradicional", fontSize = 11.sp) })
-                                FilterChip(selected = horizontalText, onClick = { horizontalText = !horizontalText }, label = { Text("A lo largo", fontSize = 11.sp) })
                             }
 
                             if (traditional) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                     IconButton(onClick = {
-                                        val updated = template.copy(content = traditionalHtml, designMode = designMode, horizontalText = horizontalText, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, paperWidth = paperWidth)
+                                        val updated = template.copy(content = traditionalHtml, designMode = designMode, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, paperWidth = paperWidth)
                                         updateTemplate(templates, updated, ::persist)
                                         requestTicketPrint(updated)
                                     }) { Icon(Icons.Default.Print, "Imprimir", tint = RoseDark) }
@@ -488,7 +482,7 @@ private fun TicketApp(context: Context) {
                                 if (!traditional) {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                         IconButton(onClick = {
-                                            val updated = template.copy(content = serializeRichText(designValue.annotatedString, ticketPreviewScale), designMode = designMode, horizontalText = horizontalText, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, bold = false, underline = false, italic = false, paperWidth = paperWidth)
+                                            val updated = template.copy(content = serializeRichText(designValue.annotatedString, ticketPreviewScale), designMode = designMode, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, bold = false, underline = false, italic = false, paperWidth = paperWidth)
                                             updateTemplate(templates, updated, ::persist)
                                             requestTicketPrint(updated)
                                         }) { Icon(Icons.Default.Print, contentDescription = "Imprimir", tint = RoseDark) }
@@ -532,7 +526,7 @@ private fun TicketApp(context: Context) {
                                         }
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             OutlinedButton(onClick = {
-                                                val updated = template.copy(content = traditionalHtml, designMode = designMode, horizontalText = horizontalText, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, bold = false, underline = false, italic = false, paperWidth = paperWidth)
+                                                val updated = template.copy(content = traditionalHtml, designMode = designMode, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, bold = false, underline = false, italic = false, paperWidth = paperWidth)
                                                 updateTemplate(templates, updated, ::persist)
                                                 requestTicketPrint(updated)
                                             }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Print, null); Spacer(Modifier.width(4.dp)); Text("Imprimir") }
@@ -567,7 +561,7 @@ private fun TicketApp(context: Context) {
                                                         }
                                                 }
                                             }
-                                            OutlinedButton(onClick = { val updated = template.copy(content = serializeRichText(designValue.annotatedString, ticketPreviewScale), designMode = designMode, horizontalText = horizontalText, paperWidth = paperWidth); updateTemplate(templates, updated, ::persist); requestTicketPrint(updated) }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Print, null); Spacer(Modifier.width(4.dp)); Text("Imprimir") }
+                                            OutlinedButton(onClick = { val updated = template.copy(content = serializeRichText(designValue.annotatedString, ticketPreviewScale), designMode = designMode, paperWidth = paperWidth); updateTemplate(templates, updated, ::persist); requestTicketPrint(updated) }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Print, null); Spacer(Modifier.width(4.dp)); Text("Imprimir") }
                                             Button(onClick = { newTemplateName = ""; showSaveTemplateDialog = true }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Save, null); Spacer(Modifier.width(4.dp)); Text("Guardar como") }
                                         }
                                     }
@@ -833,7 +827,7 @@ private fun TicketApp(context: Context) {
                         val created = TicketTemplate(
                             name = name,
                             content = if (activeTab == AppTab.DESIGN) { if (designMode == "Tradicional") traditionalHtml else serializeRichText(designValue.annotatedString, ticketPreviewScale) } else source?.content ?: "",
-                            designMode = if (activeTab == AppTab.DESIGN) designMode else source?.designMode ?: "Ajuste automático", horizontalText = if (activeTab == AppTab.DESIGN) horizontalText else source?.horizontalText ?: false, fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, bold = if (designMode == "Tradicional") false else traditionalBold, underline = if (designMode == "Tradicional") false else traditionalUnderline, italic = if (designMode == "Tradicional") false else traditionalItalic,
+                            designMode = if (activeTab == AppTab.DESIGN) designMode else source?.designMode ?: "Ajuste automático", fontSize = traditionalFontSize, fontFamily = traditionalFont, alignment = traditionalAlignment, bold = if (designMode == "Tradicional") false else traditionalBold, underline = if (designMode == "Tradicional") false else traditionalUnderline, italic = if (designMode == "Tradicional") false else traditionalItalic,
                             paperWidth = paperWidth,
                             feedLines = source?.feedLines ?: 3,
                             cutAfterPrint = source?.cutAfterPrint ?: true
@@ -1208,8 +1202,7 @@ private fun RichTicketEditor(
     content: String,
     onContentChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    paperWidth: androidx.compose.ui.unit.Dp? = null,
-    horizontalText: Boolean = false
+    paperWidth: androidx.compose.ui.unit.Dp? = null
 ) {
     var web by remember { mutableStateOf<WebView?>(null) }
     val initial = remember(content.take(100), content.length) {
@@ -1248,43 +1241,28 @@ private fun RichTicketEditor(
                                 @JavascriptInterface
                                 fun changed(html: String) {
                                     android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                        if (horizontalText) {
-                                            val lineCount = Regex("(?i)<br\\s*/?>|</p>|</div>").findAll(html).count() + 1
-                                            if (lineCount > 9) {
-                                                web?.evaluateJavascript("document.body.innerHTML=window.lastAcceptedHtml", null)
-                                                return@post
-                                            }
-                                            web?.evaluateJavascript("window.lastAcceptedHtml=document.body.innerHTML", null)
-                                        }
                                         onContentChange(html)
                                     }
                                 }
                             }, "TicketEditor")
                             webViewClient = WebViewClient()
-                            val page = """<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{font-family:Arial,sans-serif;font-size:16px;color:#30262a;padding:10px;margin:0;min-height:280px;outline:none}table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{border:1px solid #c9aab3;padding:5px;min-width:30px;word-break:break-word}p{margin:0 0 8px}</style></head><body contenteditable="true" oninput="TicketEditor.changed(document.body.innerHTML)"></body></html>"""
+                            val page = "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{font-family:Arial,sans-serif;font-size:16px;color:#30262a;padding:10px;margin:0;min-height:280px;outline:none}table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{border:1px solid #c9aab3;padding:5px;min-width:30px;word-break:break-word}p{margin:0 0 8px}</style></head><body contenteditable=\"true\" oninput=\"TicketEditor.changed(document.body.innerHTML)\"></body></html>"
                             loadDataWithBaseURL(null, page, "text/html", "UTF-8", null)
                             post {
                                 evaluateJavascript(
-                                    "document.body.innerHTML=" + org.json.JSONObject.quote(initial) + ";window.lastAcceptedHtml=document.body.innerHTML;",
+                                    "document.body.innerHTML=" + org.json.JSONObject.quote(initial),
                                     null
                                 )
                             }
                             web = this
                         }
                     },
-                    update = {
-                        web = it
-                        it.evaluateJavascript("window.lastAcceptedHtml=document.body.innerHTML;", null)
-                    }
+                    update = { web = it }
                 )
             }
             if (paperWidth != null) {
                 Card(
-                    modifier = if (horizontalText) {
-                        Modifier.fillMaxWidth().height(paperWidth)
-                    } else {
-                        Modifier.width(paperWidth).fillMaxHeight()
-                    },
+                    modifier = Modifier.width(paperWidth).fillMaxHeight(),
                     shape = RoundedCornerShape(3.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
